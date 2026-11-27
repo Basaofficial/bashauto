@@ -8,6 +8,7 @@ Crna pozadina, zeleni 1px okviri, izgled kao meni auta.
 - **Desno – lista pjesama:** tabovi **MP3** (sve pjesme s telefona), **RADIO** (BiH, Srbija, Hrvatska, Crna Gora), **YMUSIC** (kontrola i red pjesama iz YMusica)
 - **CILJ:** upiši adresu ili mjesto → pokrene se ruta u Google Maps. Lista **nedavnih** ciljeva (na telefonu i u autu; u autu se tipka samo kad auto stoji)
 - **Radari:** fiksni radari iz OpenStreetMap baze – crvene tačke na kompasu (krug 2,5 km), upozorenje s udaljenošću i ograničenjem kad je radar ispred tebe (do 1,5 km), zvučni signal na 600 m, brzina pocrveni ako voziš preko ograničenja. Uklj/isklj u ⚙
+- **Sam se ažurira** s GitHuba (automatski / pitaj / isključeno u ⚙). Ako je instaliran za Android Auto (adb -i), pita prije instalacije, jer bi samo-ažuriranje skinulo oznaku koju Android Auto traži
 - Responsivno: položeno = 3 kolone, uspravno = jedno ispod drugog; isti dizajn na ekranu auta
 
 ## Prvo pokretanje (telefon)

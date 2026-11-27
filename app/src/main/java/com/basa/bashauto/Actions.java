@@ -8,6 +8,7 @@ public class Actions {
     public interface Phone {
         void openSettings();
         default void openDest() { }
+        default void openUpdate() { }
     }
 
     static long tripTap;
@@ -69,6 +70,9 @@ public class Actions {
                 break;
             case "dest":
                 if (phone != null) phone.openDest();
+                break;
+            case "update":
+                if (phone != null) phone.openUpdate();
                 break;
             case "settings":
                 if (phone != null) phone.openSettings();

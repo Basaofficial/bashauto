@@ -26,6 +26,7 @@ public class App extends Application {
         State.I.radarOn = prefs(this).getBoolean("radar", true);
         int t = prefs(this).getInt("tab", 0);
         if (t >= 0 && t < 3) State.I.tab = State.Src.values()[t];
+        UpdateJob.schedule(this);
         Music.loadMp3(this);
         Radio.load(this, false);
     }

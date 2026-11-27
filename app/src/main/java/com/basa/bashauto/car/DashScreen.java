@@ -43,6 +43,7 @@ public class DashScreen extends Screen implements DefaultLifecycleObserver {
     private final Actions.Phone host = new Actions.Phone() {
         @Override public void openSettings() { }
         @Override public void openDest() { openDestination(); }
+        @Override public void openUpdate() { State.I.toast("Nova verzija – otvori #Bash Auto na telefonu"); }
     };
 
     private void openDestination() {

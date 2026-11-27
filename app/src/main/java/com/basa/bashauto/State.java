@@ -63,6 +63,8 @@ public class State {
     // cilj
     public String navDest;
 
+    public String updateVer;   // nova verzija na GitHubu
+
     public String toast;
     public long toastAt;
 

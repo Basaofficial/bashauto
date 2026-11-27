@@ -200,6 +200,17 @@ public class DashRenderer {
             gear(c, gr.centerX(), gr.centerY(), gs * 0.5f, G);
             rx = gr.left - 10 * u;
         }
+        if (s.updateVer != null) {
+            tp.setTextSize(9.5f * u);
+            tp.setTypeface(bold);
+            tp.setLetterSpacing(0.15f);
+            String ul = "UPDATE " + s.updateVer;
+            float uw = tp.measureText(ul) + 16 * u;
+            RectF ur = new RectF(rx - uw, r.top + 4 * u, rx, r.bottom - 4 * u);
+            button(c, ur, true, "update", 0);
+            text(c, ul, ur.centerX(), ur.centerY() + 3.5f * u, 9.5f * u, BG, bold, 0.15f, Paint.Align.CENTER);
+            rx = ur.left - 10 * u;
+        }
         Calendar cal = Calendar.getInstance();
         String d = DAYS[cal.get(Calendar.DAY_OF_WEEK) - 1] + "  " + dm.format(now);
         float dw = text(c, d, rx, cy + 4 * u, 11 * u, M, bold, 0.1f, Paint.Align.RIGHT);

@@ -27,10 +27,14 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.List;
 
-public class MainActivity extends Activity {
+public class MainActivity extends Activity implements Updater.Ui {
+    static volatile boolean visible;
+    private AlertDialog updDialog;
     private DashView v;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable redraw = () -> { if (v != null) v.invalidate(); };
@@ -50,10 +54,26 @@ public class MainActivity extends Activity {
         v.phone = new Actions.Phone() {
             @Override public void openSettings() { settings(); }
             @Override public void openDest() { dest(); }
+            @Override public void openUpdate() { showUpdate(true); }
         };
         setContentView(v);
         immersive();
         askPerms();
+        handleIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        handleIntent(i);
+    }
+
+    private void handleIntent(Intent i) {
+        if (i != null && i.getBooleanExtra("openUpdate", false)) {
+            i.removeExtra("openUpdate");
+            if (Updater.latest != null) showUpdate(true); else Updater.checkAsync(this, true);
+        }
     }
 
     @Override
@@ -68,7 +88,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        visible = true;
+        Updater.ui = this;
+        Updater.maybeCheck(this, 30 * 60_000L);
         if (Music.audioPerm(this) && State.I.mp3.isEmpty()) Music.loadMp3(this);
+    }
+
+    @Override
+    protected void onPause() {
+        visible = false;
+        if (Updater.ui == this) Updater.ui = null;
+        super.onPause();
     }
 
     @Override
@@ -155,6 +185,8 @@ public class MainActivity extends Activity {
                 "Resetuj trip kilometre",
                 (State.I.radarOn ? "✓ " : "✗ ") + "Upozorenje na radare",
                 "Obriši nedavne ciljeve",
+                "Provjeri update  (verzija " + Updater.currentName(this) + ")",
+                "Ažuriranja: " + modeName(Updater.mode(this)),
                 "Kako ga staviti na Android Auto",
                 "Zatvori aplikaciju"
         };
@@ -178,10 +210,79 @@ public class MainActivity extends Activity {
                     State.I.toast(State.I.radarOn ? "Radari uključeni" : "Radari isključeni");
                     break;
                 case 6: App.prefs(this).edit().remove("recents").apply(); State.I.toast("Nedavni ciljevi obrisani"); break;
-                case 7: help(); break;
-                case 8: Music.pause(); finishAndRemoveTask(); break;
+                case 7: Updater.checkAsync(this, true); break;
+                case 8: chooseMode(); break;
+                case 9: help(); break;
+                case 10: Music.pause(); finishAndRemoveTask(); break;
             }
         }).show();
+    }
+
+    // ---------------- ažuriranja ----------------
+    static String modeName(String m) {
+        return "off".equals(m) ? "isključena" : "ask".equals(m) ? "pitaj prije" : "automatski";
+    }
+
+    private void chooseMode() {
+        final String[] keys = {"auto", "ask", "off"};
+        String[] names = {"Automatski (preuzmi i instaliraj sam)", "Pitaj prije instalacije", "Isključeno"};
+        int cur = java.util.Arrays.asList(keys).indexOf(Updater.mode(this));
+        dialog().setTitle("Ažuriranja").setSingleChoiceItems(names, Math.max(cur, 0), (d, w) -> {
+            Updater.setMode(this, keys[w]);
+            State.I.toast("Ažuriranja: " + modeName(keys[w]));
+            d.dismiss();
+        }).show();
+    }
+
+    @Override
+    public void onUpdate(String state, JSONObject info) {
+        switch (state) {
+            case "checking": State.I.toast("Provjeravam ima li nova verzija…"); break;
+            case "offline": State.I.toast("Nema interneta"); break;
+            case "none": State.I.toast("Imaš najnoviju verziju " + Updater.currentName(this)); break;
+            case "available": showUpdate(false); break;
+            case "downloading": State.I.toast("Preuzimam update…"); break;
+            case "progress": State.I.toast("Preuzimam update… " + info.optInt("pct") + "%"); break;
+            case "installing": State.I.toast("Instaliram update…"); break;
+            case "perm":
+                dialog().setTitle("Dozvola za ažuriranje")
+                        .setMessage("Da bi se #Bash Auto sam ažurirao, dozvoli mu instaliranje aplikacija. Nakon toga se vrati ovdje.")
+                        .setPositiveButton("Otvori", (d, w) -> {
+                            try {
+                                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                        Uri.parse("package:" + getPackageName())));
+                            } catch (Exception ignored) { }
+                        })
+                        .setNegativeButton("Kasnije", null).show();
+                break;
+            case "error": State.I.toast("Update: " + info.optString("msg", "greška")); break;
+        }
+    }
+
+    void showUpdate(boolean manual) {
+        JSONObject l = Updater.latest;
+        if (l == null) { Updater.checkAsync(this, true); return; }
+        if (updDialog != null && updDialog.isShowing()) return;
+        boolean aa = Updater.playMarked(this);
+        String notes = l.optString("notes", "");
+        StringBuilder msg = new StringBuilder();
+        msg.append("Tvoja verzija: ").append(Updater.currentName(this)).append("\nNova verzija: ").append(l.optString("ver"));
+        if (!notes.isEmpty()) msg.append("\n\n").append(notes);
+        if (aa) {
+            msg.append("\n\n⚠️ Android Auto: ako instaliraš ovdje, na telefonu sve radi, ali ekran auta ga više neće "
+                    + "prikazivati dok ga ponovo ne instaliraš s računara:\n\nadb install -r -i com.android.vending BashAuto.apk\n\n"
+                    + "Zato je ovdje automatsko ažuriranje pauzirano.");
+        }
+        AlertDialog.Builder b = dialog().setTitle("🆕 #Bash Auto " + l.optString("ver")).setMessage(msg.toString())
+                .setPositiveButton(aa ? "Instaliraj ipak" : "Instaliraj", (d, w) -> {
+                    if (!Updater.canInstall(this)) { onUpdate("perm", new JSONObject()); return; }
+                    Updater.installReady(this);
+                })
+                .setNegativeButton("Kasnije", (d, w) -> { if (!manual) Updater.snooze(this); });
+        if (aa) b.setNeutralButton("Preuzmi APK", (d, w) -> {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(l.optString("page")))); } catch (Exception ignored) { }
+        });
+        updDialog = b.show();
     }
 
     private int dp(float v) {
