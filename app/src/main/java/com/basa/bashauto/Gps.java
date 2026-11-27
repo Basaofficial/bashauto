@@ -35,6 +35,8 @@ public class Gps implements LocationListener {
         if (I.refs == 0) I.stop(c.getApplicationContext());
     }
 
+    public Location last() { return last; }
+
     public static String dir(float b) { return DIRS[(int) (((b % 360) + 360 + 22.5f) % 360 / 45f) % 8]; }
 
     public void retry(Context c) { if (refs > 0) start(c.getApplicationContext()); }
@@ -56,7 +58,6 @@ public class Gps implements LocationListener {
         if (!on) return;
         try { c.getSystemService(LocationManager.class).removeUpdates(this); } catch (Exception ignored) { }
         on = false;
-        last = null;
         save();
         try { c.stopService(new Intent(c, NavService.class)); } catch (Exception ignored) { }
     }
@@ -87,6 +88,7 @@ public class Gps implements LocationListener {
         s.speed = sp < 2 ? 0 : sp;
         if (loc.hasBearing() && s.speed > 4) { s.bearing = loc.getBearing(); s.hasBearing = true; }
         last = loc;
+        Radars.onLocation(loc);
         if (Math.abs(s.trip - savedTrip) >= 0.1) save();
         s.changed();
     }

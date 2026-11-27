@@ -5,7 +5,10 @@ import android.os.SystemClock;
 
 /** Šta se desi kad se pritisne nešto na ekranu (telefon ili auto). */
 public class Actions {
-    public interface Phone { void openSettings(); }
+    public interface Phone {
+        void openSettings();
+        default void openDest() { }
+    }
 
     static long tripTap;
 
@@ -63,6 +66,9 @@ public class Actions {
                     tripTap = now;
                     s.toast("Pritisni još jednom za reset tripa");
                 }
+                break;
+            case "dest":
+                if (phone != null) phone.openDest();
                 break;
             case "settings":
                 if (phone != null) phone.openSettings();

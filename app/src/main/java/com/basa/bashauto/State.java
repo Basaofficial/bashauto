@@ -54,6 +54,15 @@ public class State {
     public boolean hasBearing;
     public double trip;
 
+    // radari
+    public boolean radarOn = true;
+    public float radarDist = -1;
+    public int radarMax, radarTotal;
+    public List<Radars.Cam> radarsNear = new ArrayList<>();
+
+    // cilj
+    public String navDest;
+
     public String toast;
     public long toastAt;
 

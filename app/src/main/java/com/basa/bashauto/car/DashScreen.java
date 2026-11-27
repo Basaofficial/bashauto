@@ -40,6 +40,15 @@ public class DashScreen extends Screen implements DefaultLifecycleObserver {
     private Rect visible;
     private boolean lastPlaying;
 
+    private final Actions.Phone host = new Actions.Phone() {
+        @Override public void openSettings() { }
+        @Override public void openDest() { openDestination(); }
+    };
+
+    private void openDestination() {
+        getScreenManager().push(new DestScreen(getCarContext()));
+    }
+
     private final Runnable onState = () -> {
         render();
         boolean p = State.I.cur().playing;
@@ -87,7 +96,7 @@ public class DashScreen extends Screen implements DefaultLifecycleObserver {
 
         @Override
         public void onClick(float x, float y) {
-            Actions.handle(getCarContext(), r, r.hit(x, y), null);
+            Actions.handle(getCarContext(), r, r.hit(x, y), host);
             render();
         }
     };
@@ -142,6 +151,8 @@ public class DashScreen extends Screen implements DefaultLifecycleObserver {
         boolean playing = State.I.cur().playing;
         lastPlaying = playing;
         ActionStrip strip = new ActionStrip.Builder()
+                .addAction(new Action.Builder().setIcon(icon(R.drawable.ic_search))
+                        .setOnClickListener(this::openDestination).build())
                 .addAction(new Action.Builder().setIcon(icon(R.drawable.ic_prev))
                         .setOnClickListener(() -> Actions.handle(getCarContext(), r, fake("prev"), null)).build())
                 .addAction(new Action.Builder().setIcon(icon(playing ? R.drawable.ic_pause : R.drawable.ic_play))

@@ -46,6 +46,8 @@ public class DashRenderer {
     static final int CARD = 0xFF040806;
     static final int T = 0xFFF1F5F2;
     static final int M = 0xFF7C8A82;
+    static final int RED = 0xFFFF3B30;
+    static final int RED_SOFT = 0x33FF3B30;
     static final String[] DAYS = {"NED", "PON", "UTO", "SRI", "ČET", "PET", "SUB"};
 
     final boolean phone;
@@ -176,7 +178,14 @@ public class DashRenderer {
         arrow(c, lr.centerX(), lr.centerY(), ls * 0.62f, 0, G);
         float x = lr.right + 8 * u;
         x += text(c, "#BASH", x, cy + 5 * u, 14 * u, G, bold, 0.18f, Paint.Align.LEFT) + 5 * u;
-        text(c, "AUTO", x, cy + 5 * u, 14 * u, T, reg, 0.18f, Paint.Align.LEFT);
+        x += text(c, "AUTO", x, cy + 5 * u, 14 * u, T, reg, 0.18f, Paint.Align.LEFT) + 14 * u;
+        float cw = 74 * u;
+        if (x + cw < r.centerX() - 40 * u) {
+            RectF dr = new RectF(x, r.top + 2 * u, x + cw, r.bottom - 2 * u);
+            button(c, dr, false, "dest", 0);
+            pin(c, dr.left + 13 * u, dr.centerY(), dr.height() * 0.55f, G);
+            text(c, "CILJ", dr.left + 24 * u, dr.centerY() + 4 * u, 11 * u, G, bold, 0.2f, Paint.Align.LEFT, cw - 26 * u);
+        }
 
         // sat u sredini
         Date now = new Date();
@@ -222,6 +231,7 @@ public class DashRenderer {
     void nav(Canvas c, RectF r, State s) {
         panel(c, r, s.navActive() ? (s.navApp == null ? "NAVIGACIJA" : s.navApp.toUpperCase(Locale.ROOT)) : "NAVIGACIJA");
         boolean wide = r.width() > r.height() * 1.6f;
+        boolean radar = s.radarDist >= 0;
         if (wide) {
             float pad = 10 * u;
             float gs = Math.min(r.height() - 2 * pad, r.width() * 0.28f);
@@ -233,13 +243,16 @@ public class DashRenderer {
             float gr = gs / 2f;
             gauge(c, r.right - pad - gr, r.centerY() + 6 * u, gr * 0.9f, s.speed);
             tripBox(c, new RectF(info.left, r.bottom - pad - 22 * u, info.right, r.bottom - pad), s);
+            if (radar) radarBanner(c, new RectF(info.left, r.top + 4 * u, info.right, r.top + 4 * u + 30 * u), s);
             return;
         }
         float pad = 10 * u;
         float statsH = 40 * u;
         float gaugeR = Math.min(r.width() * 0.34f, (r.height() - statsH) * 0.2f);
-        float iconS = Math.min(r.width() * 0.5f, r.height() * 0.24f);
-        RectF ir = new RectF(r.centerX() - iconS / 2, r.top + 26 * u, r.centerX() + iconS / 2, r.top + 26 * u + iconS);
+        float iconTop = r.top + (radar ? 62 * u : 26 * u);
+        float iconS = Math.min(r.width() * 0.5f, r.height() * (radar ? 0.18f : 0.24f));
+        RectF ir = new RectF(r.centerX() - iconS / 2, iconTop, r.centerX() + iconS / 2, iconTop + iconS);
+        if (radar) radarBanner(c, new RectF(r.left + pad, r.top + 22 * u, r.right - pad, r.top + 56 * u), s);
         navIcon(c, ir, s);
         float gcy = r.bottom - pad - statsH - 6 * u - gaugeR * 0.75f;
         RectF info = new RectF(r.left + pad, ir.bottom + 8 * u, r.right - pad, gcy - gaugeR - 6 * u);
@@ -281,9 +294,11 @@ public class DashRenderer {
         } else {
             float y = r.top + 16 * u;
             text(c, "SLOBODNA VOŽNJA", x, y, 13 * u, T, bold, 0.12f, al, r.width());
+            String hint = s.radarOn && s.radarTotal > 0
+                    ? (s.radarsNear.isEmpty() ? "Nema radara u krugu 2,5 km" : s.radarsNear.size() + " radar(a) u krugu 2,5 km")
+                    : "Pritisni CILJ i upiši gdje ideš";
             if (r.bottom - y > 14 * u)
-                multi(c, "Pokreni rutu u Google Maps – strelice se pojave ovdje", r.left, y + 6 * u, r.width(),
-                        9.5f * u, M, reg, 2, center);
+                multi(c, hint, r.left, y + 6 * u, r.width(), 9.5f * u, s.radarsNear.isEmpty() ? M : RED, reg, 2, center);
         }
     }
 
@@ -327,7 +342,8 @@ public class DashRenderer {
             c.drawLine(cx + (float) Math.cos(an) * r1, cy + (float) Math.sin(an) * r1,
                     cx + (float) Math.cos(an) * r2, cy + (float) Math.sin(an) * r2, stroke);
         }
-        text(c, String.valueOf(Math.round(speed)), cx, cy + rad * 0.18f, rad * 0.58f, T, mono, 0, Paint.Align.CENTER);
+        boolean over = State.I.radarDist >= 0 && State.I.radarMax > 0 && speed > State.I.radarMax + 3;
+        text(c, String.valueOf(Math.round(speed)), cx, cy + rad * 0.18f, rad * 0.58f, over ? RED : T, mono, 0, Paint.Align.CENTER);
         text(c, "km/h", cx, cy + rad * 0.48f, Math.max(8 * u, rad * 0.17f), G, bold, 0.15f, Paint.Align.CENTER);
     }
 
@@ -342,6 +358,16 @@ public class DashRenderer {
                     cx + (float) Math.sin(an) * rad, cy - (float) Math.cos(an) * rad, stroke);
         }
         text(c, "S", cx, cy - rad * 0.55f, rad * 0.22f, M, bold, 0, Paint.Align.CENTER);
+        for (Radars.Cam cam : s.radarsNear) {
+            double an = Math.toRadians(cam.brg);
+            float d = Math.min(1f, cam.dist / Radars.SHOW) * rad * 0.95f;
+            float px = cx + (float) Math.sin(an) * d, py = cy - (float) Math.cos(an) * d;
+            fill.setColor(cam.ahead ? RED : 0xFFFF8A80);
+            c.drawCircle(px, py, Math.max(2.5f, rad * 0.07f), fill);
+            stroke.setColor(RED);
+            c.drawCircle(px, py, Math.max(4f, rad * 0.13f), stroke);
+        }
+        stroke.setColor(G_DIM);
         arrow(c, cx, cy + rad * 0.05f, rad * 0.9f, s.hasBearing ? s.bearing : 0, s.gpsOk ? G : M);
     }
 
@@ -360,6 +386,46 @@ public class DashRenderer {
         fill.setColor(col);
         c.drawPath(pa, fill);
         c.restore();
+    }
+
+    void radarBanner(Canvas c, RectF r, State s) {
+        boolean blink = (SystemClock.elapsedRealtime() / 500) % 2 == 0;
+        boolean over = s.radarMax > 0 && s.speed > s.radarMax + 3;
+        fill.setColor(over && blink ? 0x66FF3B30 : RED_SOFT);
+        c.drawRoundRect(r, 5 * u, 5 * u, fill);
+        stroke.setStrokeWidth(1);
+        stroke.setColor(RED);
+        c.drawRoundRect(r, 5 * u, 5 * u, stroke);
+        float sr = r.height() * 0.38f;
+        float sx = r.right - 6 * u - sr;
+        if (s.radarMax > 0) {
+            // znak ograničenja
+            fill.setColor(0xFFFFFFFF);
+            c.drawCircle(sx, r.centerY(), sr, fill);
+            stroke.setStrokeWidth(Math.max(2f, sr * 0.2f));
+            c.drawCircle(sx, r.centerY(), sr * 0.9f, stroke);
+            stroke.setStrokeWidth(1);
+            text(c, String.valueOf(s.radarMax), sx, r.centerY() + sr * 0.35f, sr * 0.95f, BG, bold, 0, Paint.Align.CENTER);
+        }
+        float tx = r.left + 8 * u;
+        float tw = (s.radarMax > 0 ? sx - sr : r.right) - tx - 6 * u;
+        String d = s.radarDist < 1000 ? (Math.round(s.radarDist / 10f) * 10) + " m" : String.format(Locale.US, "%.1f km", s.radarDist / 1000f);
+        text(c, "RADAR", tx, r.centerY() - 1 * u, 8.5f * u, RED, bold, 0.25f, Paint.Align.LEFT, tw);
+        text(c, d, tx, r.centerY() + 11 * u, 13 * u, T, mono, 0, Paint.Align.LEFT, tw);
+    }
+
+    void pin(Canvas c, float cx, float cy, float s, int col) {
+        Path pa = new Path();
+        float rr = s * 0.36f;
+        pa.addCircle(cx, cy - s * 0.12f, rr, Path.Direction.CW);
+        pa.moveTo(cx - rr * 0.85f, cy - s * 0.02f);
+        pa.lineTo(cx, cy + s * 0.5f);
+        pa.lineTo(cx + rr * 0.85f, cy - s * 0.02f);
+        pa.close();
+        fill.setColor(col);
+        c.drawPath(pa, fill);
+        fill.setColor(BG);
+        c.drawCircle(cx, cy - s * 0.12f, rr * 0.4f, fill);
     }
 
     // ---------------- PLAYER ----------------

@@ -6,6 +6,8 @@ Crna pozadina, zeleni 1px okviri, izgled kao meni auta.
 - **Lijevo – mini navigacija:** strelica skretanja, metri i ulica iz Google Maps / Waze navigacije, brzinomjer (km/h), trip kilometri, smjer (S/I/J/Z)
 - **Centar – player:** slika albuma, naziv, izvođač, traka napretka, ⏮ ⏯ ⏭
 - **Desno – lista pjesama:** tabovi **MP3** (sve pjesme s telefona), **RADIO** (BiH, Srbija, Hrvatska, Crna Gora), **YMUSIC** (kontrola i red pjesama iz YMusica)
+- **CILJ:** upiši adresu ili mjesto → pokrene se ruta u Google Maps. Lista **nedavnih** ciljeva (na telefonu i u autu; u autu se tipka samo kad auto stoji)
+- **Radari:** fiksni radari iz OpenStreetMap baze – crvene tačke na kompasu (krug 2,5 km), upozorenje s udaljenošću i ograničenjem kad je radar ispred tebe (do 1,5 km), zvučni signal na 600 m, brzina pocrveni ako voziš preko ograničenja. Uklj/isklj u ⚙
 - Responsivno: položeno = 3 kolone, uspravno = jedno ispod drugog; isti dizajn na ekranu auta
 
 ## Prvo pokretanje (telefon)
@@ -27,6 +29,9 @@ Svaku novu verziju instaliraj istom komandom. Na telefonu aplikacija radi i bez 
 
 APK se gradi automatski (GitHub Actions) → **Releases**.
 
+⚠️ U Njemačkoj je korištenje upozorenja na radare tokom vožnje zabranjeno (§ 23 Abs. 1c StVO) – tamo ih isključi u ⚙. Mobilni radari nisu u bazi.
+
+Radari: © [OpenStreetMap](https://www.openstreetmap.org/copyright) saradnici (Overpass API). Pretraga adresa: Android Geocoder / Nominatim.
 Radio stanice: [radio-browser.info](https://www.radio-browser.info) (besplatni katalog).
 
 Instagram: [@basa.gtm](https://instagram.com/basa.gtm) · ☕ [paypal.me/basagtm](https://paypal.me/basagtm)

@@ -23,6 +23,7 @@ public class App extends Application {
             nm.createNotificationChannel(ch);
         }
         State.I.trip = Double.longBitsToDouble(prefs(this).getLong("trip", Double.doubleToLongBits(0)));
+        State.I.radarOn = prefs(this).getBoolean("radar", true);
         int t = prefs(this).getInt("tab", 0);
         if (t >= 0 && t < 3) State.I.tab = State.Src.values()[t];
         Music.loadMp3(this);
