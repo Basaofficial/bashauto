@@ -1,0 +1,50 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Version
+        run: echo "VER=$(tr -d '[:space:]' < version.txt).${{ github.run_number }}" >> $GITHUB_ENV
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace -Pvc=${{ github.run_number }} -Pvn=${{ env.VER }}
+          cp app/build/outputs/apk/release/app-release.apk BashAuto.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BashAuto
+          path: BashAuto.apk
+
+      - name: Notes
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          T=$(printf '%s\n' "$MSG" | head -n1 | sed -E 's/^v[0-9.]+: *//')
+          printf '🆕 Nova verzija %s – %s\n' "$VER" "${T:-poboljšanja}" > notes.txt
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: "#Bash Auto ${{ env.VER }}"
+          files: BashAuto.apk
+          body_path: notes.txt
+          make_latest: true

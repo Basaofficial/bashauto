@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.basa.bashauto'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.basa.bashauto'
+        minSdk 26
+        targetSdk 34
+        def vc = (project.findProperty('vc') ?: '1').toString().toInteger()
+        versionCode vc
+        versionName (project.findProperty('vn') ?: "dev.${vc}").toString()
+    }
+
+    signingConfigs {
+        bash {
+            storeFile file('bashauto.jks')
+            storePassword 'bashauto123'
+            keyAlias 'bashauto'
+            keyPassword 'bashauto123'
+        }
+    }
+
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.bash }
+        debug { signingConfig signingConfigs.bash }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint { checkReleaseBuilds false; abortOnError false }
+}
+
+dependencies {
+    implementation 'androidx.car.app:app:1.4.0'
+    implementation 'androidx.media3:media3-exoplayer:1.5.1'
+    implementation 'androidx.media3:media3-session:1.5.1'
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'com.google.guava:guava:33.3.1-android'
+}
